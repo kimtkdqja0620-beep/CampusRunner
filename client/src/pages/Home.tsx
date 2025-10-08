@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
 import Hero from "@/components/Hero";
 import RunningList from "@/components/RunningList";
 import WhyRunTogether from "@/components/WhyRunTogether";
@@ -8,8 +10,11 @@ import SuccessDialog from "@/components/SuccessDialog";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { Shield } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import type { Run } from "@shared/schema";
 
 export default function Home() {
+  const { toast } = useToast();
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState({
     title: "",
@@ -17,63 +22,79 @@ export default function Home() {
     chatLink: ""
   });
 
-  const mockEvents = [
-    {
-      id: 1,
-      organizerName: "김철수",
-      date: "2025년 10월 15일 (수)",
-      time: "오전 7:00",
-      location: "서울대학교 정문",
-      maxParticipants: 10,
-      currentParticipants: 6,
-      distance: "5km",
-      duration: "30분",
-      status: "모집중"
+  const { data: runs = [], isLoading } = useQuery<Run[]>({
+    queryKey: ['/api/runs'],
+  });
+
+  const createRunMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch('/api/runs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error('Failed to create run');
+      return res.json();
     },
-    {
-      id: 2,
-      organizerName: "이영희",
-      date: "2025년 10월 16일 (목)",
-      time: "오후 6:00",
-      location: "연세대학교 운동장",
-      maxParticipants: 8,
-      currentParticipants: 3,
-      distance: "3km",
-      duration: "20분",
-      status: "모집중"
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/runs'] });
+      setSuccessMessage({
+        title: "러닝 개설 신청 완료!",
+        description: "검토 후 승인되면 목록에 표시됩니다",
+        chatLink: data.chatLink
+      });
+      setSuccessDialogOpen(true);
+      toast({
+        title: "러닝 개설 신청 완료",
+        description: "검토 후 목록에 표시됩니다",
+      });
     },
-    {
-      id: 3,
-      organizerName: "박민수",
-      date: "2025년 10월 17일 (금)",
-      time: "오전 6:30",
-      location: "고려대학교 중앙광장",
-      maxParticipants: 12,
-      currentParticipants: 9,
-      distance: "7km",
-      duration: "45분",
-      status: "모집중"
-    }
-  ];
+    onError: () => {
+      toast({
+        title: "오류",
+        description: "러닝 개설 신청에 실패했습니다",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const createAdMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch('/api/advertisements', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error('Failed to create advertisement');
+      return res.json();
+    },
+    onSuccess: () => {
+      setSuccessMessage({
+        title: "광고 신청 완료!",
+        description: "담당자가 곧 연락드리겠습니다",
+        chatLink: ""
+      });
+      setSuccessDialogOpen(true);
+      toast({
+        title: "광고 신청 완료",
+        description: "담당자가 곧 연락드리겠습니다",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "오류",
+        description: "광고 신청에 실패했습니다",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleCreateRunSubmit = (data: any) => {
-    console.log('Create run:', data);
-    setSuccessMessage({
-      title: "러닝 개설 신청 완료!",
-      description: "검토 후 승인되면 목록에 표시됩니다",
-      chatLink: data.chatLink
-    });
-    setSuccessDialogOpen(true);
+    createRunMutation.mutate(data);
   };
 
   const handleAdvertiserSubmit = (data: any) => {
-    console.log('Advertiser:', data);
-    setSuccessMessage({
-      title: "광고 신청 완료!",
-      description: "담당자가 곧 연락드리겠습니다",
-      chatLink: ""
-    });
-    setSuccessDialogOpen(true);
+    createAdMutation.mutate(data);
   };
 
   return (
@@ -92,15 +113,31 @@ export default function Home() {
 
       <main className="pt-16">
         <Hero />
-        <RunningList events={mockEvents} />
+        <RunningList events={runs} isLoading={isLoading} />
         <WhyRunTogether />
-        <CreateRunForm onSubmit={handleCreateRunSubmit} />
-        <AdvertiserSection onSubmit={handleAdvertiserSubmit} />
+        <CreateRunForm onSubmit={handleCreateRunSubmit} isSubmitting={createRunMutation.isPending} />
+        <AdvertiserSection onSubmit={handleAdvertiserSubmit} isSubmitting={createAdMutation.isPending} />
       </main>
 
       <footer className="bg-card/50 border-t py-8">
-        <div className="max-w-7xl mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>© 2025 캠퍼스러너. All rights reserved.</p>
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="grid md:grid-cols-3 gap-6 mb-6 text-sm">
+            <div>
+              <h3 className="font-semibold mb-2">사업자 정보</h3>
+              <p className="text-muted-foreground">사업자명: 캠퍼스러너</p>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-2">개인정보책임자</h3>
+              <p className="text-muted-foreground">김상범</p>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-2">주소</h3>
+              <p className="text-muted-foreground">성북구 정릉로 77 국민대학교 경영관</p>
+            </div>
+          </div>
+          <div className="text-center text-sm text-muted-foreground border-t pt-6">
+            <p>© 2025 캠퍼스러너. All rights reserved.</p>
+          </div>
         </div>
       </footer>
 

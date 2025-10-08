@@ -7,9 +7,10 @@ import { Briefcase } from "lucide-react";
 
 interface AdvertiserSectionProps {
   onSubmit: (data: any) => void;
+  isSubmitting?: boolean;
 }
 
-export default function AdvertiserSection({ onSubmit }: AdvertiserSectionProps) {
+export default function AdvertiserSection({ onSubmit, isSubmitting }: AdvertiserSectionProps) {
   const [formData, setFormData] = useState({
     companyName: "",
     representative: "",
@@ -26,8 +27,13 @@ export default function AdvertiserSection({ onSubmit }: AdvertiserSectionProps) 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Advertiser submitted:', formData);
     onSubmit(formData);
+    setFormData({
+      companyName: "",
+      representative: "",
+      phone: "",
+      email: ""
+    });
   };
 
   return (
@@ -41,7 +47,7 @@ export default function AdvertiserSection({ onSubmit }: AdvertiserSectionProps) 
             광고주를 모집합니다
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            건강한 대학 문화를 만들어가는 캠퍼스러너와 함께하세요<br />
+            '캠퍼스러너'는 건강한 대학 문화를 응원하는 기업과 함께합니다<br />
             브랜드 노출 및 마케팅 기회를 제공합니다
           </p>
         </div>
@@ -64,6 +70,7 @@ export default function AdvertiserSection({ onSubmit }: AdvertiserSectionProps) 
                   onChange={handleChange}
                   placeholder="(주)캠퍼스런"
                   required
+                  disabled={isSubmitting}
                   data-testid="input-ad-company"
                 />
               </div>
@@ -77,6 +84,7 @@ export default function AdvertiserSection({ onSubmit }: AdvertiserSectionProps) 
                   onChange={handleChange}
                   placeholder="홍길동"
                   required
+                  disabled={isSubmitting}
                   data-testid="input-ad-representative"
                 />
               </div>
@@ -91,6 +99,7 @@ export default function AdvertiserSection({ onSubmit }: AdvertiserSectionProps) 
                   onChange={handleChange}
                   placeholder="02-1234-5678"
                   required
+                  disabled={isSubmitting}
                   data-testid="input-ad-phone"
                 />
               </div>
@@ -105,12 +114,18 @@ export default function AdvertiserSection({ onSubmit }: AdvertiserSectionProps) 
                   onChange={handleChange}
                   placeholder="contact@company.com"
                   required
+                  disabled={isSubmitting}
                   data-testid="input-ad-email"
                 />
               </div>
 
-              <Button type="submit" className="w-full h-12" data-testid="button-submit-ad">
-                광고 신청하기
+              <Button 
+                type="submit" 
+                className="w-full h-12" 
+                disabled={isSubmitting}
+                data-testid="button-submit-ad"
+              >
+                {isSubmitting ? "신청 중..." : "광고 신청하기"}
               </Button>
             </form>
           </CardContent>

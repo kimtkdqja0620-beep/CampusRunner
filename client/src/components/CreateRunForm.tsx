@@ -3,13 +3,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 
 interface CreateRunFormProps {
   onSubmit: (data: any) => void;
+  isSubmitting?: boolean;
 }
 
-export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
+export default function CreateRunForm({ onSubmit, isSubmitting }: CreateRunFormProps) {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -34,8 +34,24 @@ export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Create run submitted:', formData);
-    onSubmit(formData);
+    onSubmit({
+      ...formData,
+      maxParticipants: parseInt(formData.maxParticipants),
+    });
+    setFormData({
+      name: "",
+      email: "",
+      department: "",
+      studentId: "",
+      phone: "",
+      date: "",
+      time: "",
+      location: "",
+      maxParticipants: "",
+      distance: "",
+      duration: "",
+      chatLink: ""
+    });
   };
 
   return (
@@ -60,6 +76,7 @@ export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
                     onChange={handleChange}
                     placeholder="홍길동"
                     required
+                    disabled={isSubmitting}
                     data-testid="input-create-name"
                   />
                 </div>
@@ -73,6 +90,7 @@ export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
                     onChange={handleChange}
                     placeholder="example@university.ac.kr"
                     required
+                    disabled={isSubmitting}
                     data-testid="input-create-email"
                   />
                 </div>
@@ -88,6 +106,7 @@ export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
                     onChange={handleChange}
                     placeholder="컴퓨터공학과"
                     required
+                    disabled={isSubmitting}
                     data-testid="input-create-department"
                   />
                 </div>
@@ -100,6 +119,7 @@ export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
                     onChange={handleChange}
                     placeholder="2021123456"
                     required
+                    disabled={isSubmitting}
                     data-testid="input-create-studentid"
                   />
                 </div>
@@ -115,6 +135,7 @@ export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
                   onChange={handleChange}
                   placeholder="010-1234-5678"
                   required
+                  disabled={isSubmitting}
                   data-testid="input-create-phone"
                 />
               </div>
@@ -132,6 +153,7 @@ export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
                         value={formData.date}
                         onChange={handleChange}
                         required
+                        disabled={isSubmitting}
                         data-testid="input-create-date"
                       />
                     </div>
@@ -144,6 +166,7 @@ export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
                         value={formData.time}
                         onChange={handleChange}
                         required
+                        disabled={isSubmitting}
                         data-testid="input-create-time"
                       />
                     </div>
@@ -158,6 +181,7 @@ export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
                       onChange={handleChange}
                       placeholder="서울대학교 정문"
                       required
+                      disabled={isSubmitting}
                       data-testid="input-create-location"
                     />
                   </div>
@@ -173,6 +197,7 @@ export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
                       onChange={handleChange}
                       placeholder="10"
                       required
+                      disabled={isSubmitting}
                       data-testid="input-create-participants"
                     />
                   </div>
@@ -187,6 +212,7 @@ export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
                         onChange={handleChange}
                         placeholder="5km"
                         required
+                        disabled={isSubmitting}
                         data-testid="input-create-distance"
                       />
                     </div>
@@ -199,6 +225,7 @@ export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
                         onChange={handleChange}
                         placeholder="30분"
                         required
+                        disabled={isSubmitting}
                         data-testid="input-create-duration"
                       />
                     </div>
@@ -214,14 +241,20 @@ export default function CreateRunForm({ onSubmit }: CreateRunFormProps) {
                       onChange={handleChange}
                       placeholder="https://open.kakao.com/o/..."
                       required
+                      disabled={isSubmitting}
                       data-testid="input-create-chatlink"
                     />
                   </div>
                 </div>
               </div>
 
-              <Button type="submit" className="w-full h-12 text-lg" data-testid="button-submit-create">
-                러닝 개설 신청하기
+              <Button 
+                type="submit" 
+                className="w-full h-12 text-lg" 
+                disabled={isSubmitting}
+                data-testid="button-submit-create"
+              >
+                {isSubmitting ? "신청 중..." : "러닝 개설 신청하기"}
               </Button>
             </form>
           </CardContent>

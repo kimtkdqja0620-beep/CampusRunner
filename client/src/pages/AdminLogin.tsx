@@ -6,21 +6,41 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Shield, ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AdminLogin() {
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Admin login:', { username, password });
+    setIsSubmitting(true);
+    setError("");
     
-    if (username === "admin" && password === "123456") {
-      setLocation("/admin/dashboard");
-    } else {
-      setError("아이디 또는 비밀번호가 올바르지 않습니다");
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (res.ok) {
+        toast({
+          title: "로그인 성공",
+          description: "관리자 페이지로 이동합니다",
+        });
+        setLocation("/admin/dashboard");
+      } else {
+        setError("아이디 또는 비밀번호가 올바르지 않습니다");
+      }
+    } catch (error) {
+      setError("로그인 중 오류가 발생했습니다");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -57,6 +77,7 @@ export default function AdminLogin() {
                   }}
                   placeholder="admin"
                   required
+                  disabled={isSubmitting}
                   data-testid="input-admin-username"
                 />
               </div>
@@ -72,6 +93,7 @@ export default function AdminLogin() {
                   }}
                   placeholder="••••••"
                   required
+                  disabled={isSubmitting}
                   data-testid="input-admin-password"
                 />
               </div>
@@ -80,8 +102,13 @@ export default function AdminLogin() {
                   {error}
                 </p>
               )}
-              <Button type="submit" className="w-full h-12" data-testid="button-admin-login">
-                로그인
+              <Button 
+                type="submit" 
+                className="w-full h-12" 
+                disabled={isSubmitting}
+                data-testid="button-admin-login"
+              >
+                {isSubmitting ? "로그인 중..." : "로그인"}
               </Button>
             </form>
           </CardContent>

@@ -28,8 +28,8 @@ export default function WhyRunTogether() {
             왜 함께 달려야 할까요?
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            운동화 끈을 묶는 순간부터, 결승선을 통과하는 순간까지<br />
-            우리는 함께 달립니다
+            혼자 뛰는 건 외롭죠? 함께 뛰며 서로의 페이스메이커가 되어주세요!<br />
+            운동화 끈을 묶는 순간부터, 결승선을 통과하는 순간까지 우리는 함께 달립니다
           </p>
         </div>
 
@@ -52,15 +52,6 @@ export default function WhyRunTogether() {
               </Card>
             );
           })}
-        </div>
-
-        <div className="mt-12 text-center bg-primary/5 p-8 rounded-lg border border-primary/20">
-          <p className="text-lg font-medium mb-2">
-            "혼자 달리면 빠르지만, 함께 달리면 멀리 갈 수 있습니다"
-          </p>
-          <p className="text-muted-foreground">
-            - 아프리카 속담
-          </p>
         </div>
       </div>
     </section>

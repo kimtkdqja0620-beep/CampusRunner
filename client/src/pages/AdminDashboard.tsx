@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,71 +15,55 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useToast } from "@/hooks/use-toast";
+import type { Run, Advertisement } from "@shared/schema";
 
 export default function AdminDashboard() {
-  const [runApplications, setRunApplications] = useState([
-    {
-      id: 1,
-      name: "김철수",
-      email: "kim@example.com",
-      department: "컴퓨터공학과",
-      studentId: "2021123456",
-      phone: "010-1234-5678",
-      date: "2025-10-15",
-      time: "07:00",
-      location: "서울대학교 정문",
-      maxParticipants: 10,
-      distance: "5km",
-      duration: "30분",
-      chatLink: "https://open.kakao.com/o/example1",
-      status: "모집중"
-    },
-    {
-      id: 2,
-      name: "이영희",
-      email: "lee@example.com",
-      department: "경영학과",
-      studentId: "2022234567",
-      phone: "010-2345-6789",
-      date: "2025-10-16",
-      time: "18:00",
-      location: "연세대학교 운동장",
-      maxParticipants: 8,
-      distance: "3km",
-      duration: "20분",
-      chatLink: "https://open.kakao.com/o/example2",
-      status: "모집중"
-    }
-  ]);
+  const { toast } = useToast();
 
-  const [adApplications] = useState([
-    {
-      id: 1,
-      companyName: "(주)헬스케어",
-      representative: "박민수",
-      phone: "02-1234-5678",
-      email: "contact@healthcare.com"
+  const { data: runs = [], isLoading: runsLoading } = useQuery<Run[]>({
+    queryKey: ['/api/admin/runs'],
+  });
+
+  const { data: ads = [], isLoading: adsLoading } = useQuery<Advertisement[]>({
+    queryKey: ['/api/admin/advertisements'],
+  });
+
+  const hideRunMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/admin/runs/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: '취소됨' }),
+      });
+      if (!res.ok) throw new Error('Failed to hide run');
+      return res.json();
     },
-    {
-      id: 2,
-      companyName: "스포츠웨어",
-      representative: "최지영",
-      phone: "02-2345-6789",
-      email: "sales@sportswear.com"
-    }
-  ]);
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/runs'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/runs'] });
+      toast({
+        title: "숨김 처리 완료",
+        description: "러닝이 사용자에게 더 이상 표시되지 않습니다",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "오류",
+        description: "숨김 처리에 실패했습니다",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleHideRun = (id: number) => {
-    console.log('Hiding run:', id);
-    setRunApplications(prev =>
-      prev.map(run =>
-        run.id === id ? { ...run, status: "취소됨" } : run
-      )
-    );
+    if (confirm('이 러닝을 숨김 처리하시겠습니까?')) {
+      hideRunMutation.mutate(id);
+    }
   };
 
-  const activeRuns = runApplications.filter(run => run.status === "모집중");
-  const hiddenRuns = runApplications.filter(run => run.status === "취소됨");
+  const activeRuns = runs.filter(run => run.status === "모집중");
+  const hiddenRuns = runs.filter(run => run.status === "취소됨");
 
   return (
     <div className="min-h-screen bg-background">
@@ -113,7 +99,9 @@ export default function AdminDashboard() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {activeRuns.length === 0 ? (
+                {runsLoading ? (
+                  <p className="text-center py-8 text-muted-foreground">로딩 중...</p>
+                ) : activeRuns.length === 0 ? (
                   <p className="text-center py-8 text-muted-foreground">
                     신청된 러닝이 없습니다
                   </p>
@@ -157,7 +145,7 @@ export default function AdminDashboard() {
                             </div>
                             <div className="flex items-center gap-2">
                               <Users className="w-4 h-4 text-muted-foreground" />
-                              <span>최대 {run.maxParticipants}명</span>
+                              <span>{run.currentParticipants}/{run.maxParticipants}명</span>
                             </div>
                             <div className="flex items-center gap-2">
                               <Zap className="w-4 h-4 text-muted-foreground" />
@@ -180,6 +168,7 @@ export default function AdminDashboard() {
                               variant="destructive"
                               size="sm"
                               onClick={() => handleHideRun(run.id)}
+                              disabled={hideRunMutation.isPending}
                               data-testid={`button-hide-${run.id}`}
                             >
                               <EyeOff className="w-4 h-4 mr-2" />
@@ -230,7 +219,9 @@ export default function AdminDashboard() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {adApplications.length === 0 ? (
+                {adsLoading ? (
+                  <p className="text-center py-8 text-muted-foreground">로딩 중...</p>
+                ) : ads.length === 0 ? (
                   <p className="text-center py-8 text-muted-foreground">
                     신청된 광고가 없습니다
                   </p>
@@ -245,7 +236,7 @@ export default function AdminDashboard() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {adApplications.map((ad) => (
+                      {ads.map((ad) => (
                         <TableRow key={ad.id} data-testid={`row-ad-${ad.id}`}>
                           <TableCell className="font-medium">
                             {ad.companyName}
